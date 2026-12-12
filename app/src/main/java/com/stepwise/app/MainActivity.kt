@@ -3,6 +3,8 @@ package com.stepwise.app
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -21,6 +23,7 @@ import com.stepwise.app.data.account.AccountManager
 import com.stepwise.app.data.account.UserAccount
 import com.stepwise.app.data.settings.AppSettings
 import com.stepwise.app.data.settings.SettingsRepository
+import com.stepwise.app.reminder.VoiceAlarm
 import com.stepwise.app.reminder.WaterReminderController
 import com.stepwise.app.security.AppRestart
 import com.stepwise.app.ui.MainScaffold
@@ -149,7 +152,21 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Opening the app counts as answering: Droppy stops talking.
+        VoiceAlarm.stop()
         viewModel.onAppStarted()
+    }
+
+    /** Any button press while the app is open silences the voice. The key still does its normal job. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) VoiceAlarm.stop()
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** So does touching the screen anywhere in the app. */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) VoiceAlarm.stop()
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onStop() {
@@ -159,6 +176,7 @@ class MainActivity : FragmentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_WATER_REMINDER, false) == true) {
+            VoiceAlarm.stop()
             viewModel.showWaterReminder.value = true
             intent.removeExtra(EXTRA_WATER_REMINDER)
         }

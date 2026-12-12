@@ -24,7 +24,9 @@ object Notifications {
     const val CHANNEL_NUDGES = "nudges"
     const val CHANNEL_ACHIEVEMENTS = "achievements"
     const val CHANNEL_WATER = "water_reminders"
-    const val CHANNEL_WATER_ALARM = "water_reminders_alarm"
+    /** Old alarm-tone channel that played on the alarm volume; removed in favour of [CHANNEL_WATER_ALARM]. */
+    private const val CHANNEL_WATER_ALARM_OLD = "water_reminders_alarm"
+    const val CHANNEL_WATER_ALARM = "water_reminders_alarm_tone"
     const val CHANNEL_WORKOUT = "workout_live"
 
     const val ID_TRACKING = 1
@@ -35,6 +37,8 @@ object Notifications {
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
+        // A channel's sound settings can't change once created, so the old alarm-volume one is replaced.
+        manager.deleteNotificationChannel(CHANNEL_WATER_ALARM_OLD)
         manager.createNotificationChannels(
             listOf(
                 NotificationChannel(CHANNEL_TRACKING, "Step counting", NotificationManager.IMPORTANCE_MIN).apply {
@@ -58,11 +62,11 @@ object Notifications {
                     vibrationPattern = longArrayOf(0, 300, 200, 300)
                 },
                 NotificationChannel(CHANNEL_WATER_ALARM, "Water reminders (alarm tone)", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Reminders to drink water, using your alarm tone"
+                    description = "Reminders to drink water, using your alarm tone at notification volume"
                     setSound(
                         RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )
@@ -128,6 +132,9 @@ object Notifications {
             .setColor(0xFF00A8E8.toInt())
             .setLargeIcon(DroppyFrames.notificationPortrait(nag))
             .setContentIntent(openPopup)
+            .setDeleteIntent(
+                WaterReminderScheduler.pending(context, WaterReminderScheduler.RC_SILENCE, WaterReminderScheduler.ACTION_SILENCE),
+            )
             .addAction(
                 R.drawable.ic_stat_water,
                 "Drank it \u2713",

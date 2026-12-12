@@ -268,7 +268,7 @@ private fun VoiceCard(s: AppSettings, vm: RemindersViewModel) {
     SectionCard(title = "Voice alarm") {
         SettingSwitch(
             "Speak the reminder out loud",
-            "Droppy reads your message at alarm volume. The notification shows the same words and asks the same question.",
+            "Droppy reads your message at media volume, so your normal volume buttons set how loud it is. Press any button, pick up the phone or tap the reminder and it stops at once.",
             s.waterVoice,
         ) { on -> vm.update { it.copy(waterVoice = on) } }
 
@@ -398,7 +398,7 @@ private fun SoundCard(s: AppSettings, vm: RemindersViewModel) {
     SectionCard(title = "Sound and timing") {
         SettingSwitch(
             "Use alarm tone",
-            "Louder: your alarm sound plus vibration. Off uses the normal notification sound.",
+            "Your alarm sound plus stronger vibration, played at notification volume. Off uses the normal notification sound.",
             s.waterAlarmSound,
         ) { on -> vm.update { it.copy(waterAlarmSound = on) } }
         if (exactAllowed) {

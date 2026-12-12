@@ -40,6 +40,7 @@ object WaterReminderScheduler {
     const val ACTION_DRANK = "com.stepwise.app.action.WATER_DRANK"
     const val ACTION_SKIP = "com.stepwise.app.action.WATER_SKIP"
     const val ACTION_SNOOZE = "com.stepwise.app.action.WATER_SNOOZE"
+    const val ACTION_SILENCE = "com.stepwise.app.action.WATER_SILENCE"
 
     const val SNOOZE_MIN = 15L
     const val NAG_AFTER_MIN = 20L
@@ -52,6 +53,7 @@ object WaterReminderScheduler {
     private const val RC_SNOOZE_FIRE = 4005
     private const val RC_REFRESH = 4006
     const val RC_SKIP = 4007
+    const val RC_SILENCE = 4008
 
     fun canUseExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
@@ -212,12 +214,14 @@ object WaterReminderController {
 
     /** Logs the water. The repository clears the pending reminder and any skip state. */
     suspend fun drank(context: Context, ml: Int? = null) {
+        VoiceAlarm.stop()
         val ep = deps(context)
         val amount = ml ?: ep.settings().current().pendingWaterMl.takeIf { it > 0 } ?: 250
         ep.repository().logWater(amount)
     }
 
     suspend fun skip(context: Context) {
+        VoiceAlarm.stop()
         val settings = deps(context).settings()
         val day = today()
         settings.update {
@@ -252,6 +256,7 @@ object WaterReminderController {
     }
 
     suspend fun snooze(context: Context) {
+        VoiceAlarm.stop()
         Notifications.cancelWaterReminder(context)
         WaterReminderScheduler.cancelNag(context)
         WaterReminderScheduler.scheduleSnooze(context)
@@ -290,6 +295,9 @@ class WaterReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val appContext = context.applicationContext
         val action = intent.action ?: return
+        // Any tap on the reminder (a button, or swiping it away) silences Droppy straight away.
+        if (action in SILENCING_ACTIONS) VoiceAlarm.stop()
+        if (action == WaterReminderScheduler.ACTION_SILENCE) return
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
@@ -298,6 +306,15 @@ class WaterReminderReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+
+    private companion object {
+        val SILENCING_ACTIONS = setOf(
+            WaterReminderScheduler.ACTION_DRANK,
+            WaterReminderScheduler.ACTION_SKIP,
+            WaterReminderScheduler.ACTION_SNOOZE,
+            WaterReminderScheduler.ACTION_SILENCE,
+        )
     }
 
     private suspend fun handle(context: Context, action: String) {
