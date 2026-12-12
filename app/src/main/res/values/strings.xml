@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StepWise</string>
+    <string name="widget_description">Activity rings for steps, active calories and water, with today\'s targets</string>
+    <string name="widget_today_label">StepWise today</string>
+    <string name="widget_steps_label">StepWise steps ring</string>
+    <string name="widget_steps_description">Your steps as a progress ring</string>
+    <string name="widget_water_label">StepWise water</string>
+    <string name="widget_water_description">Droppy asks if you drank, gets dramatic if you skip, and logs water in one tap</string>
+</resources>

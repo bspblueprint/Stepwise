@@ -1,25 +1,26 @@
 name: Build StepWise APK
 on:
   push:
+    branches: [ main ]
+  pull_request:
   workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
-        run: unzip -o StepWise-Android-project.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build APK
-        working-directory: StepWise
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: StepWise-debug-apk
-          path: StepWise/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
